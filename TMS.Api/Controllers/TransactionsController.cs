@@ -1,15 +1,15 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using System.Transactions;
+using System.Security.Claims;
 using TMS.Application.DTOs;
 using TMS.Application.Interfaces;
-
+using TMS.Domain.Enums;
 
 namespace TMS.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class TransactionsController : ControllerBase
     {
         private readonly ITransactionService _transactionService;
@@ -19,76 +19,58 @@ namespace TMS.Api.Controllers
             _transactionService = transactionService;
         }
 
-        [Authorize(Roles = "TELLER")]
-        [HttpPost]
-        public async Task<IActionResult> CreateTransaction(CreateTransactionDto dto)
+        private bool GetUserId(out Guid userId)
         {
-            var tellerId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var value = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            return Guid.TryParse(value, out userId);
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Teller")]
+        public async Task<IActionResult> CreateTransactionAsync(CreateTransactionDto dto)
+        {
+            var tellerId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
             if (!Guid.TryParse(tellerId, out Guid tellerGuid))
             {
                 return Unauthorized(new { message = "Invalid teller ID in token." });
             }
 
-            var transaction = await _transactionService.CreateTransaction(dto, tellerGuid);
+            var transaction = await _transactionService.CreateTransactionAsync(dto, tellerGuid);
 
             return Ok(transaction);
         }
 
-        [Authorize(Roles = "TELLER")]
-        [HttpGet("my-transactions")]
-        public async Task<IActionResult> GetMyTransactions()
+        [HttpGet("GetMyTransactions")]
+        [Authorize(Roles = "Teller")]
+        public async Task<ActionResult<List<TransactionDto>>> GetMyTransactions()
         {
-            var tellerId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-
-            if (!Guid.TryParse(tellerId, out Guid tellerGuid))
-            {
+            if (!GetUserId(out Guid tellerId))
                 return Unauthorized(new { message = "Invalid teller ID in token." });
-            }
 
-            var transactions = await _transactionService.GetTransactionByTellerId(tellerGuid);
-
-            return Ok(transactions);
+            var result = await _transactionService.GetTransactionByTellerIdAsync(tellerId);
+            return Ok(result);
         }
 
-        [HttpGet]
-        [Authorize(Roles ="HOP, IC")]
-        public async Task<IActionResult> GetAllTransactions([FromQuery] Domain.Enums.TransactionType? type, [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc)
+        [HttpGet("GetAllTransactions")]
+        [Authorize(Roles = "HOP, IC")]
+        public async Task<ActionResult<List<TransactionDto>>> GetAllTransactions([FromQuery] TransactionType? transactionType, [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc)
         {
-            if (type.HasValue && !Enum.IsDefined(typeof(Domain.Enums.TransactionType), type.Value))
-            {
-                return BadRequest("Invalid Transaction type");
-            }
-
-            if (fromUtc.HasValue && toUtc.HasValue && fromUtc.Value >= toUtc.Value)
-            {
-                return BadRequest("fromutc must be earlier than to utc");
-            }
-
-            var transactions = await _transactionService.GetAllTransactions(type, fromUtc, toUtc);
-
-            return Ok(transactions);
+            var result = await _transactionService.GetAllTransactionsAsync(transactionType, fromUtc, toUtc);
+            return Ok(result);
         }
 
-        [HttpGet("{id:guid}")]
-        [Authorize(Roles = "TELLER, HOP, IC")]
-        public async Task<IActionResult> GetTransactionById(Guid Id)
+        [HttpGet("GetTransactionById")]
+        [Authorize(Roles = "HOP, IC")]
+        public async Task<ActionResult<TransactionDto?>> GetTransactionById(Guid transactionId)
         {
-            var tellerId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (GetUserId(out var userId))
+                return Unauthorized(new { message = "Invalid user ID in token." });
 
-            if (!Guid.TryParse(tellerId, out Guid tellerGuid))
-            {
-                return Unauthorized(new { message = "Invalid teller ID in token." });
-            }
+            var role = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
 
-            var transactions = await _transactionService.GetTransactionById(Id);
-
-            if (transactions == null)
-            {
-                return NotFound("Transaction not found");
-            }
-
-            return Ok(transactions);
+            var result = await _transactionService.GetTransactionByIdAsync(transactionId, userId, role);
+            return result is null ? NotFound() : Ok(result);
         }
     }
 }

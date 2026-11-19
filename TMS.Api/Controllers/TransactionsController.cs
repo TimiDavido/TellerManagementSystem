@@ -41,8 +41,13 @@ namespace TMS.Api.Controllers
             return Ok(transaction);
         }
 
+<<<<<<< HEAD
         [HttpGet("GetMyTransactions")]
         [Authorize(Roles = "TELLER")]
+=======
+        [HttpGet("myTransactions")]
+        [Authorize(Roles = "Teller")]
+>>>>>>> origin/feature/requests-transactions
         public async Task<ActionResult<List<TransactionDto>>> GetMyTransactions()
         {
             if (!GetUserId(out Guid tellerId))
@@ -52,19 +57,22 @@ namespace TMS.Api.Controllers
             return Ok(result);
         }
 
-        [HttpGet("GetAllTransactions")]
+        [HttpGet("allTransactions")]
         [Authorize(Roles = "HOP, IC")]
         public async Task<ActionResult<List<TransactionDto>>> GetAllTransactions([FromQuery] TransactionType? transactionType, [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc)
         {
+            if (!GetUserId(out var userId))
+                return Unauthorized(new { message = "Invalid user ID in token." });
+
             var result = await _transactionService.GetAllTransactionsAsync(transactionType, fromUtc, toUtc);
             return Ok(result);
         }
 
-        [HttpGet("GetTransactionById")]
+        [HttpGet("transactionById")]
         [Authorize(Roles = "HOP, IC")]
         public async Task<ActionResult<TransactionDto?>> GetTransactionById(Guid transactionId)
         {
-            if (GetUserId(out var userId))
+            if (!GetUserId(out var userId))
                 return Unauthorized(new { message = "Invalid user ID in token." });
 
             var role = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;

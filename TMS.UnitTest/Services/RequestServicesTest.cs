@@ -201,13 +201,108 @@ namespace TMS.UnitTest.Services
 
             _requestRepository.Setup(x => x.SaveReviewAsync(It.IsAny<Request>(), It.IsAny<RequestApprovalLog>())).Returns(Task.CompletedTask);
 
-            _emailService.Setup(x => x.SendEmail(It.IsAny<SendSingleEmailRequest>())).Returns((Task<SendSingleEmailResponse>)Task.CompletedTask);
+            _emailService.Setup(x => x.SendEmail(It.IsAny<SendSingleEmailRequest>())).Returns(Task.CompletedTask);
 
             var result = await _requestService.ApproveRequestAsync(request.Id, approverId, "IC", new ApproveRequestDto { Decision = ApprovalDecision.Approved });
 
             Assert.Equal(RequestStatus.Approved.ToString(), result.Status);
 
             _emailService.Verify(x => x.SendEmail(It.IsAny<SendSingleEmailRequest>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task GetMyRequestsAsync_UserHasRequests_ReturnsUserRequests()
+        {
+            var userId = Guid.NewGuid();
+
+            var requests = new List<Request>
+            {
+                new Request
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    Email = "test@example.com",
+                    RequestType = "Leave",
+                    Status = RequestStatus.Pending
+                },
+                new Request
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    Email = "test@example.com",
+                    RequestType = "Withdrawal",
+                    Status = RequestStatus.Approved
+                }
+            };
+
+            _requestRepository.Setup(x => x.GetRequestsByUserIdAsync(userId)).ReturnsAsync(requests);
+
+            var result = await _requestService.GetMyRequestsAsync(userId);
+
+            Assert.Equal(2, result.Count);
+            Assert.All(result, request => Assert.Equal(userId, request.UserId));
+
+            _requestRepository.Verify(
+                x => x.GetRequestsByUserIdAsync(userId),
+                Times.Once
+            );
+        }
+
+        [Fact]
+        public async Task GetMyRequestsAsync_UserHasNoRequests_ReturnsEmptyList()
+        {
+            var userId = Guid.NewGuid();
+
+            _requestRepository
+                .Setup(x => x.GetRequestsByUserIdAsync(userId))
+                .ReturnsAsync(new List<Request>());
+
+            var result = await _requestService.GetMyRequestsAsync(userId);
+
+            Assert.NotNull(result);
+            Assert.Empty(result);
+        }
+
+        [Fact]
+        public async Task GetPendingRequestsAsync_HOP_ReturnsPendingRequests()
+        {
+            // Arrange
+            var requests = new List<Request>
+    {
+        new Request
+        {
+            Id = Guid.NewGuid(),
+            RequestType = "Leave",
+            Status = RequestStatus.Pending
+        }
+    };
+
+            _requestRepository.Setup(x => x.GetRequestsByStatusAsync(RequestStatus.Pending)).ReturnsAsync(requests);
+
+            var result = await _requestService.GetPendingRequestsAsync("HOP");
+
+            Assert.Single(result);
+            Assert.Equal("Pending", result[0].Status);
+
+            _requestRepository.Verify(
+                x => x.GetRequestsByStatusAsync(RequestStatus.Pending),
+                Times.Once
+            );
+        }
+
+        [Fact]
+        public async Task GetPendingRequestsAsync_UnauthorizedRole_ThrowsUnauthorizedAccessException()
+        {
+            var role = "TELLER";
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+                () => _requestService.GetPendingRequestsAsync(role)
+            );
+
+            _requestRepository.Verify(
+                x => x.GetRequestsByStatusAsync(It.IsAny<RequestStatus>()),
+                Times.Never
+            );
         }
     }
 }

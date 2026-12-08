@@ -12,7 +12,7 @@ using TMS.Infrastructure.Data;
 using TMS.Infrastructure.Repositories;
 using TMS.Infrastructure.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(args); 
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));

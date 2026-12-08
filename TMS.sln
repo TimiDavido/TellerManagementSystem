@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.7.11919.86 stable
+VisualStudioVersion = 18.7.11919.86
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TMS.Domain", "TMS.Domain\TMS.Domain.csproj", "{C462EB95-1B5E-4709-A66A-0AD6312D2D8D}"
 EndProject
@@ -10,6 +10,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TMS.Application", "TMS.Application\TMS.Application.csproj", "{88D4AC93-3A85-446F-83A5-E70DBA6AD77C}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TMS.Api", "TMS.Api\TMS.Api.csproj", "{9A4A71D1-EC07-4E3C-B66A-A84D8C142E62}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TMS.UnitTest", "TMS.UnitTest\TMS.UnitTest.csproj", "{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -69,6 +71,18 @@ Global
 		{9A4A71D1-EC07-4E3C-B66A-A84D8C142E62}.Release|x64.Build.0 = Release|Any CPU
 		{9A4A71D1-EC07-4E3C-B66A-A84D8C142E62}.Release|x86.ActiveCfg = Release|Any CPU
 		{9A4A71D1-EC07-4E3C-B66A-A84D8C142E62}.Release|x86.Build.0 = Release|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Debug|x64.Build.0 = Debug|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Debug|x86.Build.0 = Debug|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Release|x64.ActiveCfg = Release|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Release|x64.Build.0 = Release|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Release|x86.ActiveCfg = Release|Any CPU
+		{A5457FA0-6568-42D9-9FBB-A30CCC5A590A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

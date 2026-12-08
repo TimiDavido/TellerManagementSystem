@@ -41,13 +41,8 @@ namespace TMS.Api.Controllers
             return Ok(transaction);
         }
 
-<<<<<<< HEAD
         [HttpGet("GetMyTransactions")]
         [Authorize(Roles = "TELLER")]
-=======
-        [HttpGet("myTransactions")]
-        [Authorize(Roles = "Teller")]
->>>>>>> origin/feature/requests-transactions
         public async Task<ActionResult<List<TransactionDto>>> GetMyTransactions()
         {
             if (!GetUserId(out Guid tellerId))

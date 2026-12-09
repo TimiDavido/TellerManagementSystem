@@ -55,7 +55,7 @@ namespace TMS.UnitTest.Services
             Assert.Equal("Request to withdraw funds above limit.", result.Description);
             Assert.Equal("Pending", result.Status.ToString());
 
-            _requestRepository.Verify(x => x.AddRequestAsync(It.IsAny<Request>()), Times.Once);
+            _requestRepository.Verify(x => x.AddRequestAsync(It.Is<Request>(r => r.UserId == userId && r.Email == user.Email && r.Status == RequestStatus.Pending && r.RequestType == "Withdrawal")), Times.Once);
         }
 
         [Fact]
@@ -91,7 +91,7 @@ namespace TMS.UnitTest.Services
             Assert.Equal(endDate, result.LeaveEnd);
             Assert.Equal("Pending", result.Status);
 
-            _requestRepository.Verify(x => x.AddRequestAsync(It.IsAny<Request>()), Times.Once);
+            _requestRepository.Verify(x => x.AddRequestAsync(It.Is<Request>(r => r.LeaveStart == startDate && r.LeaveEnd == endDate)), Times.Once);
         }
 
         [Fact]
@@ -169,7 +169,7 @@ namespace TMS.UnitTest.Services
 
             _requestRepository.Setup(x => x.GetRequestsByIdAsync(request.Id)).ReturnsAsync(request);
 
-            _userRepository.Setup(x => x.GetUserById(approverId)).ReturnsAsync(new User { Id = approverId });
+            _userRepository.Setup(x => x.GetUserById(approverId)).ReturnsAsync(new User { Id = approverId, RoleId = 1 });
 
             _requestRepository.Setup(x => x.SaveReviewAsync(It.IsAny<Request>(), It.IsAny<RequestApprovalLog>())).Returns(Task.CompletedTask);
 
@@ -177,7 +177,7 @@ namespace TMS.UnitTest.Services
 
             Assert.Equal(RequestStatus.PendingIC.ToString(), result.Status);
 
-            _requestRepository.Verify(x => x.SaveReviewAsync(It.IsAny<Request>(), It.IsAny<RequestApprovalLog>()), Times.Once);
+            _requestRepository.Verify(x => x.SaveReviewAsync(It.Is<Request>(r => r.Id == request.Id && r.Status == RequestStatus.PendingIC), It.Is<RequestApprovalLog>(l => l.RequestId == request.Id && l.ApproverId == approverId && l.RoleId == 1 && l.Decision == ApprovalDecision.Approved)), Times.Once);
 
             _emailService.Verify(x => x.SendEmail(It.IsAny<SendSingleEmailRequest>()), Times.Never);
         }
@@ -201,17 +201,19 @@ namespace TMS.UnitTest.Services
 
             _requestRepository.Setup(x => x.SaveReviewAsync(It.IsAny<Request>(), It.IsAny<RequestApprovalLog>())).Returns(Task.CompletedTask);
 
-            _emailService.Setup(x => x.SendEmail(It.IsAny<SendSingleEmailRequest>())).Returns(Task.CompletedTask);
+            _emailService.Setup(x => x.SendEmail(It.IsAny<SendSingleEmailRequest>())).ReturnsAsync(new SendSingleEmailResponse());
 
             var result = await _requestService.ApproveRequestAsync(request.Id, approverId, "IC", new ApproveRequestDto { Decision = ApprovalDecision.Approved });
 
             Assert.Equal(RequestStatus.Approved.ToString(), result.Status);
 
+            _requestRepository.Verify(x => x.SaveReviewAsync(It.Is<Request>(r => r.Status == RequestStatus.Approved), It.Is<RequestApprovalLog>(l => l.RequestId == request.Id && l.ApproverId == approverId && l.RoleId == 2 && l.Decision == ApprovalDecision.Approved)), Times.Once);
+
             _emailService.Verify(x => x.SendEmail(It.IsAny<SendSingleEmailRequest>()), Times.Once);
         }
 
         [Fact]
-        public async Task GetMyRequestsAsync_UserHasRequests_ReturnsUserRequests()
+        public async Task GetMyRequestsAsync_UserHasRequests()
         {
             var userId = Guid.NewGuid();
 
@@ -242,20 +244,15 @@ namespace TMS.UnitTest.Services
             Assert.Equal(2, result.Count);
             Assert.All(result, request => Assert.Equal(userId, request.UserId));
 
-            _requestRepository.Verify(
-                x => x.GetRequestsByUserIdAsync(userId),
-                Times.Once
-            );
+            _requestRepository.Verify(x => x.GetRequestsByUserIdAsync(userId), Times.Once);
         }
 
         [Fact]
-        public async Task GetMyRequestsAsync_UserHasNoRequests_ReturnsEmptyList()
+        public async Task GetMyRequestsAsync_UserHasNoRequests()
         {
             var userId = Guid.NewGuid();
 
-            _requestRepository
-                .Setup(x => x.GetRequestsByUserIdAsync(userId))
-                .ReturnsAsync(new List<Request>());
+            _requestRepository.Setup(x => x.GetRequestsByUserIdAsync(userId)).ReturnsAsync(new List<Request>());
 
             var result = await _requestService.GetMyRequestsAsync(userId);
 
@@ -264,7 +261,7 @@ namespace TMS.UnitTest.Services
         }
 
         [Fact]
-        public async Task GetPendingRequestsAsync_HOP_ReturnsPendingRequests()
+        public async Task GetPendingRequestsAsync_HOP()
         {
             // Arrange
             var requests = new List<Request>
@@ -284,25 +281,17 @@ namespace TMS.UnitTest.Services
             Assert.Single(result);
             Assert.Equal("Pending", result[0].Status);
 
-            _requestRepository.Verify(
-                x => x.GetRequestsByStatusAsync(RequestStatus.Pending),
-                Times.Once
-            );
+            _requestRepository.Verify(x => x.GetRequestsByStatusAsync(RequestStatus.Pending), Times.Once);
         }
 
         [Fact]
-        public async Task GetPendingRequestsAsync_UnauthorizedRole_ThrowsUnauthorizedAccessException()
+        public async Task GetPendingRequestsAsync_UnauthorizedRole()
         {
             var role = "TELLER";
 
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(
-                () => _requestService.GetPendingRequestsAsync(role)
-            );
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _requestService.GetPendingRequestsAsync(role));
 
-            _requestRepository.Verify(
-                x => x.GetRequestsByStatusAsync(It.IsAny<RequestStatus>()),
-                Times.Never
-            );
+            _requestRepository.Verify(x => x.GetRequestsByStatusAsync(It.IsAny<RequestStatus>()), Times.Never);
         }
     }
 }

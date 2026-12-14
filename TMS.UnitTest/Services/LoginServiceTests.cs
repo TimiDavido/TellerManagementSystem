@@ -86,7 +86,7 @@ namespace TMS.UnitTest.Services
                 Id = Guid.NewGuid(),
                 Email = email,
                 PasswordHash = "hashedpassword",
-                AccountStatus = "",
+                AccountStatus = "ACTIVE",
                 RoleId = 1
             };
 

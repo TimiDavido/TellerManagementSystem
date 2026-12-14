@@ -38,9 +38,9 @@ namespace TMS.UnitTest.Services
             string hashedPassword = "hashedPassword";
             var createUserDto = new CreateUserDto
             {
-                FirstName = "John",
-                LastName = "Doe",
-                Email = "john@example.com"
+                FirstName = "Timi",
+                LastName = "David",
+                Email = "Timi@example.com"
             };
 
             var createdUser = new UserDto
@@ -89,9 +89,9 @@ namespace TMS.UnitTest.Services
             string hashedPassword = "hashedPassword";
             var createUserDto = new CreateUserDto
             {
-                FirstName = "John",
-                LastName = "Doe",
-                Email = "john@example.com"
+                FirstName = "Timi",
+                LastName = "David",
+                Email = "Timi@example.com"
             };
 
             _mockTemporaryPasswordService.Setup(service => service.GeneratePassword()).Returns(temporaryPassword);
